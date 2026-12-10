@@ -76,7 +76,7 @@
   .f label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500; }
   .f input, .f select { height: 38px; padding: 0 10px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 14px; font-family: "DM Sans", sans-serif; outline: none; }
   .f input:focus, .f select:focus { border-color: #7aab5a; box-shadow: 0 0 0 3px rgba(122,171,90,0.15); }
-  #nameInput { width: 150px; } #phoneInput { width: 140px; } #seatsInput { width: 72px; } #roleSelect { width: 110px; }
+  #nameInput { width: 150px; } #phoneInput { width: 140px; } #seatsInput { width: 72px; } #roleSelect { width: 110px; } #noteInput { width: 220px; }
   .add-submit { height: 38px; padding: 0 18px; border-radius: var(--radius); border: none; background: #3d7a28; color: #fff; font-size: 14px; font-family: "DM Sans", sans-serif; font-weight: 500; cursor: pointer; }
   .add-submit:hover { background: #2f6020; }
   .error { font-size: 12px; color: var(--red-text); margin-top: 6px; min-height: 16px; }
@@ -98,6 +98,7 @@
   .person-info { flex: 1; min-width: 0; }
   .person-name { font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .person-phone { font-size: 12px; color: var(--text2); }
+  .person-note { font-size: 12px; color: var(--amber-text); font-style: italic; white-space: normal; margin-top: 2px; }
   .badge { font-size: 12px; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
   .badge.ok { background: var(--blue-bg); color: var(--blue-text); }
   .badge.full { background: var(--red-bg); color: var(--red-text); }
@@ -113,7 +114,7 @@
   .ie-field { display: flex; flex-direction: column; gap: 3px; }
   .ie-field label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500; }
   .ie-field input { height: 32px; padding: 0 8px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; font-family: "DM Sans", sans-serif; outline: none; }
-  .ie-name { width: 140px; } .ie-phone { width: 140px; } .ie-seats { width: 60px; }
+  .ie-name { width: 140px; } .ie-phone { width: 140px; } .ie-seats { width: 60px; } .ie-note { width: 260px; }
   .ie-save { height: 32px; padding: 0 14px; border-radius: var(--radius); border: none; background: #3d7a28; color: #fff; font-size: 13px; font-family: "DM Sans", sans-serif; font-weight: 500; cursor: pointer; }
   .ie-cancel { height: 32px; padding: 0 12px; border-radius: var(--radius); border: 1px solid var(--border2); background: transparent; color: var(--text2); font-size: 13px; font-family: "DM Sans", sans-serif; cursor: pointer; }
   .ie-delete { height: 32px; padding: 0 12px; border-radius: var(--radius); border: 1px solid #f0bbbb; background: transparent; color: var(--red-text); font-size: 13px; font-family: "DM Sans", sans-serif; cursor: pointer; }
@@ -135,11 +136,11 @@
     .link-label-input, .link-url-input { flex: 1 1 auto; width: 100%; }
     .form-row { flex-direction: column; align-items: stretch; }
     .f { width: 100% !important; }
-    #nameInput, #phoneInput, #roleSelect, #seatsInput { width: 100% !important; }
+    #nameInput, #phoneInput, #roleSelect, #seatsInput, #noteInput { width: 100% !important; }
     .add-submit { width: 100%; height: 44px; }
     .inline-edit-row { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 6px; }
     .ie-field { width: 100%; }
-    .ie-name, .ie-phone, .ie-seats { width: 100% !important; }
+    .ie-name, .ie-phone, .ie-seats, .ie-note { width: 100% !important; }
     .ie-save, .ie-cancel, .ie-delete { flex: 1; height: 38px; min-width: 0; }
     .assign-select { width: auto; max-width: 180px; margin-left: auto; }
     .unassigned-row { flex-wrap: nowrap; align-items: center; }
@@ -233,6 +234,7 @@
         </select>
       </div>
       <div class="f" id="seatsField"><label>Passenger seats</label><input type="number" id="seatsInput" min="1" max="8" value="3" /></div>
+      <div class="f" id="noteField"><label>Note <span style="text-transform:none;font-weight:400;color:var(--text3);">(optional)</span></label><input type="text" id="noteInput" maxlength="120" placeholder="e.g. skipping bagels, leaving early" /></div>
       <button class="add-submit" id="addParticipantBtn">Sign up</button>
     </div>
     <div class="error" id="addError"></div>
@@ -408,6 +410,8 @@ window.saveDetails = function() {
 window.toggleSeats = function() {
   document.getElementById("seatsField").style.display =
     document.getElementById("roleSelect").value === "driver" ? "" : "none";
+  document.getElementById("noteField").style.display =
+    document.getElementById("roleSelect").value === "driver" ? "" : "none";
 };
 window.addParticipant = function() {
   if (!isConfigured()) { document.getElementById("addError").textContent = "Firebase not configured yet."; return; }
@@ -415,15 +419,17 @@ window.addParticipant = function() {
   const phone = document.getElementById("phoneInput").value.trim();
   const role  = document.getElementById("roleSelect").value;
   const seats = parseInt(document.getElementById("seatsInput").value) || 3;
+  const note  = document.getElementById("noteInput").value.trim();
   const err   = document.getElementById("addError");
   err.textContent = "";
   if (!name) { err.textContent = "Please enter your name."; return; }
   const allNames = [...Object.values(driversData).map(d => d.name), ...Object.values(ridersData).map(r => r.name)];
   if (allNames.some(n => n.toLowerCase() === name.toLowerCase())) { err.textContent = "That name is already signed up."; return; }
-  if (role === "driver") push(driversRef, { name, phone, seats, riders: {} });
+  if (role === "driver") push(driversRef, { name, phone, seats, note, riders: {} });
   else push(ridersRef, { name, phone, driverId: null });
   document.getElementById("nameInput").value = "";
   document.getElementById("phoneInput").value = "";
+  document.getElementById("noteInput").value = "";
 };
 window.driverToRider = function(id) {
   const driver = driversData[id];
@@ -464,10 +470,11 @@ window.saveDriverEdit = function(id) {
   const name  = document.getElementById("de-name-"  + id).value.trim();
   const phone = document.getElementById("de-phone-" + id).value.trim();
   const seats = parseInt(document.getElementById("de-seats-" + id).value) || 3;
+  const note  = document.getElementById("de-note-" + id).value.trim();
   if (!name) return;
   const d = driversData[id];
   const taken = d && d.riders ? Object.keys(d.riders).length : 0;
-  update(ref(db, "wildcard/drivers/" + id), { name, phone, seats: Math.max(seats, taken) });
+  update(ref(db, "wildcard/drivers/" + id), { name, phone, note, seats: Math.max(seats, taken) });
   window.toggleDriverEdit(id);
 };
 window.saveRiderEdit = function(id) {
@@ -489,6 +496,9 @@ window.toggleDriverEdit    = id => document.getElementById("driver-edit-"  + id)
 window.toggleRiderEdit     = id => document.getElementById("rider-edit-"   + id)?.classList.toggle("open");
 window.toggleUnassignedEdit = id => document.getElementById("urider-edit-" + id)?.classList.toggle("open");
 // Render
+function esc(t) {
+  return String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
 function initials(name) {
   return name.trim().split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0,2);
 }
@@ -538,6 +548,7 @@ function renderDrivers() {
         <div class="person-info">
           <div class="person-name">${driver.name}</div>
           ${driver.phone ? `<div class="person-phone">${driver.phone}</div>` : `<div class="person-phone">Driver</div>`}
+          ${driver.note ? `<div class="person-note">${esc(driver.note)}</div>` : ""}
         </div>
         <div class="badge ${full ? "full" : "ok"}">${taken}/${driver.seats} seats</div>
         <button class="rm-btn" onclick="toggleDriverEdit('${dId}')">edit</button>
@@ -548,6 +559,7 @@ function renderDrivers() {
           <div class="ie-field"><label>Name</label><input class="ie-name" id="de-name-${dId}" value="${driver.name}" /></div>
           <div class="ie-field"><label>Phone</label><input class="ie-phone" id="de-phone-${dId}" value="${driver.phone || ""}" /></div>
           <div class="ie-field"><label>Seats</label><input class="ie-seats" id="de-seats-${dId}" type="number" min="1" max="8" value="${driver.seats}" /></div>
+          <div class="ie-field"><label>Note</label><input class="ie-note" id="de-note-${dId}" maxlength="120" value="${esc(driver.note)}" placeholder="e.g. skipping bagels" /></div>
           <button class="ie-save" onclick="saveDriverEdit('${dId}')">Save</button>
           <button class="ie-cancel" onclick="toggleDriverEdit('${dId}')">Cancel</button>
           <button class="ie-delete" onclick="removeDriver('${dId}')">Delete</button>
