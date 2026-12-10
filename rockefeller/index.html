@@ -98,7 +98,13 @@
   .person-info { flex: 1; min-width: 0; }
   .person-name { font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .person-phone { font-size: 12px; color: var(--text2); }
-  .person-note { font-size: 12px; color: var(--amber-text); font-style: italic; white-space: normal; margin-top: 2px; }
+  .car-header { flex-wrap: wrap; align-items: flex-start; }
+  .car-header .avatar { align-self: center; }
+  .car-header .badge { margin-left: auto; margin-top: 4px; }
+  .car-header .car-edit { margin-top: 3px; }
+  .car-header .person-name { white-space: normal; overflow-wrap: anywhere; }
+  .car-header .person-info { padding-top: 1px; }
+  .car-note { flex-basis: 100%; padding-left: 50px; margin-top: -4px; font-size: 13px; color: var(--amber-text); font-style: italic; line-height: 1.35; overflow-wrap: anywhere; }
   .badge { font-size: 12px; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
   .badge.ok { background: var(--blue-bg); color: var(--blue-text); }
   .badge.full { background: var(--red-bg); color: var(--red-text); }
@@ -142,6 +148,7 @@
     .ie-field { width: 100%; }
     .ie-name, .ie-phone, .ie-seats, .ie-note { width: 100% !important; }
     .ie-save, .ie-cancel, .ie-delete { flex: 1; height: 38px; min-width: 0; }
+    .ie-torider { flex-basis: 100%; order: 5; }
     .assign-select { width: auto; max-width: 180px; margin-left: auto; }
     .unassigned-row { flex-wrap: nowrap; align-items: center; }
     .chip { font-size: 11px; padding: 5px 10px; }
@@ -548,11 +555,10 @@ function renderDrivers() {
         <div class="person-info">
           <div class="person-name">${driver.name}</div>
           ${driver.phone ? `<div class="person-phone">${driver.phone}</div>` : `<div class="person-phone">Driver</div>`}
-          ${driver.note ? `<div class="person-note">${esc(driver.note)}</div>` : ""}
         </div>
         <div class="badge ${full ? "full" : "ok"}">${taken}/${driver.seats} seats</div>
-        <button class="rm-btn" onclick="toggleDriverEdit('${dId}')">edit</button>
-        <button class="rm-btn" onclick="driverToRider('${dId}')">change to rider</button>
+        <button class="rm-btn car-edit" onclick="toggleDriverEdit('${dId}')">edit</button>
+        ${driver.note ? `<div class="car-note">${esc(driver.note)}</div>` : ""}
       </div>
       <div class="inline-edit" id="driver-edit-${dId}">
         <div class="inline-edit-row">
@@ -562,6 +568,7 @@ function renderDrivers() {
           <div class="ie-field"><label>Note</label><input class="ie-note" id="de-note-${dId}" maxlength="120" value="${esc(driver.note)}" placeholder="e.g. skipping bagels" /></div>
           <button class="ie-save" onclick="saveDriverEdit('${dId}')">Save</button>
           <button class="ie-cancel" onclick="toggleDriverEdit('${dId}')">Cancel</button>
+          <button class="ie-cancel ie-torider" onclick="driverToRider('${dId}')">Change to rider</button>
           <button class="ie-delete" onclick="removeDriver('${dId}')">Delete</button>
         </div>
       </div>
